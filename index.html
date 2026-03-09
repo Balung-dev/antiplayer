@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>CYBERNETIC EDGETRACKER - OPR_MANUAL</title>
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --panel: #0a0a0a;
+            --cyan: #00ffff;
+            --magenta: #ff00ff;
+            --yellow: #f4ea14;
+            --dark-cyan: #004444;
+            --text-glow: 0 0 8px var(--cyan);
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--cyan);
+            font-family: 'VT323', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-image: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+        }
+
+        .container { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+
+        .cyber-player {
+            background-color: var(--panel);
+            border: 1px solid var(--cyan);
+            padding: 25px;
+            width: 550px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+            position: relative;
+            border-left: 5px solid var(--cyan);
+        }
+
+        /* 頂部 HUD */
+        .hud-header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--dark-cyan);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        /* 控制說明面板 */
+        .instruction-panel {
+            background: rgba(0, 255, 255, 0.05);
+            border: 1px dashed var(--dark-cyan);
+            padding: 10px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .inst-item { color: var(--yellow); }
+        .inst-item span { color: white; display: block; font-size: 0.8em; }
+
+        /* 中央控制區 */
+        .controls-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr 120px; 
+            gap: 20px; 
+            background: #000;
+            padding: 20px;
+            border: 1px solid #222;
+        }
+
+        .dial-unit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .cyber-dial {
+            width: 100px; height: 100px;
+            border: 2px double var(--cyan);
+            border-radius: 50%;
+            position: relative;
+            cursor: grab;
+            transition: box-shadow 0.3s;
+        }
+        .cyber-dial::before { /* 刻度裝飾 */
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 50%; border: 1px dashed var(--dark-cyan);
+        }
+        .cyber-dial::after {
+            content: ''; position: absolute; top: 5px; left: 50%; width: 2px; height: 30px;
+            background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
+            transform-origin: bottom center; transform: translateX(-50%);
+        }
+
+        .btn-column { display: flex; flex-direction: column; gap: 8px; }
+        .cyber-btn {
+            background: transparent;
+            color: var(--magenta);
+            border: 1px solid var(--magenta);
+            font-family: 'VT323';
+            font-size: 1.5em;
+            cursor: pointer;
+            padding: 5px;
+            transition: 0.2s;
+        }
+        .cyber-btn:active { background: var(--magenta); color: black; box-shadow: 0 0 15px var(--magenta); }
+
+        /* 進度條 */
+        .progress-container { margin-top: 20px; }
+        .progress-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 12px; }
+        .seg { background: #111; border: 1px solid #222; }
+        .seg.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+
+        .vol-monitor {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--magenta);
+        }
+        .vol-bar-bg { flex-grow: 1; height: 4px; background: #222; position: relative; }
+        .vol-bar-fill { height: 100%; background: var(--magenta); width: 50%; transition: width 0.1s; box-shadow: 0 0 10px var(--magenta); }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="cyber-player">
+        <div class="hud-header">
+            <span>ID: CORE_STREAMER_v1.0</span>
+            <span id="status" style="color: var(--yellow);">[WAITING_FOR_INPUT]</span>
+        </div>
+
+        <div class="instruction-panel">
+            <div class="inst-item">
+                ● 播放/暫停 (連續控制)
+                <span>旋轉左側旋鈕：下半圓 (>180°) 啟動播放，上半圓停止。</span>
+            </div>
+            <div class="inst-item">
+                ● 快轉/倒轉 (連續轉圈)
+                <span>撥動中間轉盤：順時針轉滿一圈 +10s，逆時針 -10s。</span>
+            </div>
+            <div class="inst-item">
+                ● 音量調節 (離散輸入)
+                <span>按住 [+] 或 [-]：音量會隨按下時間持續增減。</span>
+            </div>
+            <div class="inst-item">
+                ● 系統狀態
+                <span>當前音量與進度將顯示於下方監測器。</span>
+            </div>
+        </div>
+
+        <div class="controls-grid">
+            <div class="dial-unit">
+                <small>PWR_DIAL</small>
+                <div id="play-dial" class="cyber-dial"></div>
+            </div>
+            <div class="dial-unit">
+                <small>JOG_SHUTTLE</small>
+                <div id="seek-dial" class="cyber-dial" style="border-color: var(--magenta);"></div>
+            </div>
+            <div class="dial-unit">
+                <small>VOL_PUMP</small>
+                <div class="btn-column">
+                    <button class="cyber-btn" id="vol-up">+</button>
+                    <button class="cyber-btn" id="vol-down">-</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="vol-monitor">
+            <span>VOL: <span id="vol-txt">50%</span></span>
+            <div class="vol-bar-bg"><div id="vol-fill" class="vol-bar-fill"></div></div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-grid" id="progress-grid">
+                </div>
+        </div>
+        <div style="text-align: right; font-size: 0.7em; margin-top: 10px; color: var(--dark-cyan);">DECRYPTING_AUDIO_SIGNAL...</div>
+    </div>
+</div>
+
+<audio id="audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+
+<script>
+    const audio = document.getElementById('audio');
+    const playDial = document.getElementById('play-dial');
+    const seekDial = document.getElementById('seek-dial');
+    const volUp = document.getElementById('vol-up');
+    const volDown = document.getElementById('vol-down');
+    
+    // 生成進度條格子
+    const grid = document.getElementById('progress-grid');
+    for(let i=0; i<20; i++) {
+        const div = document.createElement('div');
+        div.className = 'seg';
+        grid.appendChild(div);
+    }
+    const segments = document.querySelectorAll('.seg');
+
+    // 旋鈕邏輯
+    function setupDial(element, onRotate) {
+        let isDragging = false;
+        let lastAngle = 0;
+        let totalRotation = 0;
+
+        const getAngle = (e) => {
+            const rect = element.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const clientX = e.clientX || (e.touches ? e.touches[0].clientX : 0);
+            const clientY = e.clientY || (e.touches ? e.touches[0].clientY : 0);
+            return Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI);
+        };
+
+        const start = (e) => { isDragging = true; lastAngle = getAngle(e); e.preventDefault(); };
+        const move = (e) => {
+            if (!isDragging) return;
+            const currentAngle = getAngle(e);
+            let delta = currentAngle - lastAngle;
+            if (delta > 180) delta -= 360;
+            if (delta < -180) delta += 360;
+            totalRotation += delta;
+            element.style.transform = `rotate(${totalRotation}deg)`;
+            onRotate(totalRotation, delta);
+            lastAngle = currentAngle;
+        };
+        const end = () => isDragging = false;
+
+        element.addEventListener('mousedown', start);
+        window.addEventListener('mousemove', move);
+        window.addEventListener('mouseup', end);
+    }
+
+    // 播放/暫停邏輯
+    setupDial(playDial, (total) => {
+        const normalized = ((total % 360) + 360) % 360;
+        if (normalized > 180 && audio.paused) {
+            audio.play().catch(()=>{});
+            document.getElementById('status').innerText = "[LINK_ESTABLISHED]";
+            document.getElementById('status').style.color = "var(--cyan)";
+        } else if (normalized <= 180 && !audio.paused) {
+            audio.pause();
+            document.getElementById('status').innerText = "[LINK_TERMINATED]";
+            document.getElementById('status').style.color = "var(--magenta)";
+        }
+    });
+
+    // 跳轉邏輯
+    let seekAcc = 0;
+    setupDial(seekDial, (total, delta) => {
+        seekAcc += delta;
+        if (Math.abs(seekAcc) >= 360) {
+            audio.currentTime += (seekAcc > 0 ? 10 : -10);
+            seekAcc = 0;
+            document.getElementById('status').innerText = "[TIME_SHIFT_SYNC]";
+        }
+    });
+
+    // 音量注水邏輯
+    let volInt = null;
+    const adjustVol = (d) => {
+        if(volInt) return;
+        volInt = setInterval(() => {
+            let v = Math.max(0, Math.min(1, audio.volume + (d * 0.01)));
+            audio.volume = v;
+            document.getElementById('vol-txt').innerText = Math.round(v*100) + "%";
+            document.getElementById('vol-fill').style.width = (v*100) + "%";
+        }, 40);
+    };
+    const stopVol = () => { clearInterval(volInt); volInt = null; };
+
+    volUp.addEventListener('mousedown', () => adjustVol(1));
+    volDown.addEventListener('mousedown', () => adjustVol(-1));
+    window.addEventListener('mouseup', stopVol);
+
+    // 更新進度條
+    audio.addEventListener('timeupdate', () => {
+        const idx = Math.floor((audio.currentTime / audio.duration) * 20);
+        segments.forEach((s, i) => s.classList.toggle('active', i < idx));
+    });
+
+</script>
+</body>
+</html>
