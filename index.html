@@ -2,11 +2,11 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <title>CYBERNETIC EDGETRACKER - OPR_MANUAL</title>
+    <title>CYBERNETIC EDGETRACKER - OPR_MANUAL v1.2 [GLITCH_SYNC]</title>
     <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
     <style>
         :root {
-            --bg: #050505;
+            --bg: #030303;
             --panel: #0a0a0a;
             --cyan: #00ffff;
             --magenta: #ff00ff;
@@ -15,7 +15,7 @@
             --text-glow: 0 0 8px var(--cyan);
         }
 
-        * { box-sizing: border-box; user-select: none; }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; cursor: crosshair; }
 
         body {
             background-color: var(--bg);
@@ -26,11 +26,23 @@
             align-items: center;
             min-height: 100vh;
             margin: 0;
+            overflow: hidden;
+            /* 輕微 CRT 掃描線效果 */
             background-image: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
             background-size: 100% 2px, 3px 100%;
         }
 
-        .container { display: flex; flex-direction: column; gap: 20px; align-items: center; }
+        /* 整個介面的故障閃爍效果 */
+        @keyframes glitch-anim {
+            0% { transform: translate(0); background-color: var(--panel); }
+            20% { transform: translate(-3px, 2px); background-color: rgba(255,0,255,0.1); }
+            40% { transform: translate(3px, -2px); }
+            60% { transform: translate(-1px); }
+            80% { transform: translate(2px, 1px); }
+            100% { transform: translate(0); background-color: var(--panel); }
+        }
+
+        .container { display: flex; flex-direction: column; gap: 20px; align-items: center; position: relative; }
 
         .cyber-player {
             background-color: var(--panel);
@@ -40,6 +52,13 @@
             box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
             position: relative;
             border-left: 5px solid var(--cyan);
+            transition: all 0.1s ease;
+        }
+        /* 當數據溢位時触發 */
+        .cyber-player.glitch-active {
+            animation: glitch-anim 0.3s infinite;
+            border-color: var(--magenta);
+            box-shadow: 0 0 40px rgba(255, 0, 255, 0.4);
         }
 
         /* 頂部 HUD */
@@ -52,10 +71,10 @@
             font-size: 1.2em;
         }
 
-        /* 控制說明面板 */
+        /* 操作說明 */
         .instruction-panel {
-            background: rgba(0, 255, 255, 0.05);
-            border: 1px dashed var(--dark-cyan);
+            background: rgba(0, 255, 255, 0.03);
+            border: 1px dashed #222;
             padding: 10px;
             margin-bottom: 20px;
             font-size: 0.9em;
@@ -64,7 +83,7 @@
             gap: 10px;
         }
         .inst-item { color: var(--yellow); }
-        .inst-item span { color: white; display: block; font-size: 0.8em; }
+        .inst-item span { color: #aaa; display: block; font-size: 0.8em; }
 
         /* 中央控制區 */
         .controls-grid { 
@@ -73,28 +92,48 @@
             gap: 20px; 
             background: #000;
             padding: 20px;
-            border: 1px solid #222;
+            border: 1px solid #1a1a1a;
         }
 
         .dial-unit { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        
+        /* 數位旋鈕與電火花特效容器 */
+        .dial-wrapper { position: relative; }
         .cyber-dial {
             width: 100px; height: 100px;
             border: 2px double var(--cyan);
             border-radius: 50%;
             position: relative;
             cursor: grab;
-            transition: box-shadow 0.3s;
+            transition: box-shadow 0.2s, border-color 0.2s;
+            background: radial-gradient(#111, #000);
         }
-        .cyber-dial::before { /* 刻度裝飾 */
-            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-            border-radius: 50%; border: 1px dashed var(--dark-cyan);
-        }
+        /* 指針 */
         .cyber-dial::after {
             content: ''; position: absolute; top: 5px; left: 50%; width: 2px; height: 30px;
             background: var(--cyan); box-shadow: 0 0 8px var(--cyan);
             transform-origin: bottom center; transform: translateX(-50%);
         }
 
+        /* 電火花效果 (偽元素) */
+        .dial-wrapper::before, .dial-wrapper::after {
+            content: ''; position: absolute; top: -10px; left: -10px; right: -10px; bottom: -10px;
+            border-radius: 50%; border: 2px solid var(--magenta);
+            opacity: 0; transition: opacity 0.1s, transform 0.1s;
+            pointer-events: none;
+        }
+        .dial-wrapper.friction-active::before { animation: spark-anim 0.2s infinite; opacity: 1; }
+        .dial-wrapper.friction-active::after { animation: spark-anim 0.15s infinite reverse; opacity: 1; }
+
+        @keyframes spark-anim {
+            0% { transform: scale(1); border-style: solid; }
+            20% { transform: scale(1.1) rotate(5deg); border-style: dashed; }
+            40% { transform: scale(0.95) rotate(-5deg); border-style: dotted; }
+            60% { transform: scale(1.05) rotate(10deg); border-style: solid; }
+            100% { transform: scale(1); border-style: solid; }
+        }
+
+        /* 按鈕組 */
         .btn-column { display: flex; flex-direction: column; gap: 8px; }
         .cyber-btn {
             background: transparent;
@@ -104,64 +143,65 @@
             font-size: 1.5em;
             cursor: pointer;
             padding: 5px;
-            transition: 0.2s;
+            transition: all 0.1s;
         }
-        .cyber-btn:active { background: var(--magenta); color: black; box-shadow: 0 0 15px var(--magenta); }
+        .cyber-btn:active { background: var(--magenta); color: black; box-shadow: 0 0 15px var(--magenta); transform: scale(0.98); }
+
+        /* 監測器 */
+        .monitor-area { margin-top: 15px; font-size: 0.9em; color: var(--magenta); }
+        .monitor-row { display: flex; align-items: center; gap: 10px; margin-bottom: 5px; }
+        .vol-bar-bg { flex-grow: 1; height: 4px; background: #111; position: relative; }
+        .vol-bar-fill { height: 100%; background: var(--magenta); width: 50%; transition: width 0.1s; }
 
         /* 進度條 */
-        .progress-container { margin-top: 20px; }
-        .progress-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 12px; }
-        .seg { background: #111; border: 1px solid #222; }
+        .progress-grid { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; height: 10px; margin-top: 10px; }
+        .seg { background: #111; border: 1px solid #1a1a1a; }
         .seg.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
 
-        .vol-monitor {
-            margin-top: 15px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            color: var(--magenta);
-        }
-        .vol-bar-bg { flex-grow: 1; height: 4px; background: #222; position: relative; }
-        .vol-bar-fill { height: 100%; background: var(--magenta); width: 50%; transition: width 0.1s; box-shadow: 0 0 10px var(--magenta); }
+        .decor-text { text-align: right; font-size: 0.7em; margin-top: 10px; color: var(--dark-cyan); text-transform: uppercase; }
 
     </style>
 </head>
 <body>
 
 <div class="container">
-    <div class="cyber-player">
+    <div id="main-player" class="cyber-player">
         <div class="hud-header">
-            <span>ID: CORE_STREAMER_v1.0</span>
+            <span>ID: CORE_STREAMER_v1.2</span>
             <span id="status" style="color: var(--yellow);">[WAITING_FOR_INPUT]</span>
         </div>
 
         <div class="instruction-panel">
             <div class="inst-item">
-                ● 播放/暫停 (連續控制)
+                ● 播放控制 (連續旋轉)
                 <span>旋轉左側旋鈕：下半圓 (>180°) 啟動播放，上半圓停止。</span>
             </div>
             <div class="inst-item">
-                ● 快轉/倒轉 (連續轉圈)
-                <span>撥動中間轉盤：順時針轉滿一圈 +10s，逆時針 -10s。</span>
+                ● 快轉控制 (轉圈跳秒)
+                <span>撥動中間轉盤：轉滿一圈 +10s/ -10s。<b>勿轉太快！</b></span>
             </div>
             <div class="inst-item">
                 ● 音量調節 (離散輸入)
-                <span>按住 [+] 或 [-]：音量會隨按下時間持續增減。</span>
+                <span>按住 [+] 或 [-]：音量會隨按下時間持續增減 (具慣性)。</span>
             </div>
             <div class="inst-item">
-                ● 系統狀態
-                <span>當前音量與進度將顯示於下方監測器。</span>
+                ● 系統限制
+                <span>系統數據流受物理限制，超載操作將導致數據不穩定。</span>
             </div>
         </div>
 
         <div class="controls-grid">
             <div class="dial-unit">
                 <small>PWR_DIAL</small>
-                <div id="play-dial" class="cyber-dial"></div>
+                <div class="dial-wrapper" id="play-wrapper">
+                    <div id="play-dial" class="cyber-dial"></div>
+                </div>
             </div>
             <div class="dial-unit">
                 <small>JOG_SHUTTLE</small>
-                <div id="seek-dial" class="cyber-dial" style="border-color: var(--magenta);"></div>
+                <div class="dial-wrapper" id="seek-wrapper">
+                    <div id="seek-dial" class="cyber-dial" style="border-color: var(--magenta); border-style: dashed;"></div>
+                </div>
             </div>
             <div class="dial-unit">
                 <small>VOL_PUMP</small>
@@ -172,27 +212,29 @@
             </div>
         </div>
 
-        <div class="vol-monitor">
-            <span>VOL: <span id="vol-txt">50%</span></span>
-            <div class="vol-bar-bg"><div id="vol-fill" class="vol-bar-fill"></div></div>
+        <div class="monitor-area">
+            <div class="monitor-row">
+                <span>VOL: <span id="vol-txt">50%</span></span>
+                <div class="vol-bar-bg"><div id="vol-fill" class="vol-bar-fill"></div></div>
+            </div>
+            <div class="monitor-row">
+                <span>JOG_SPEED: <span id="speed-txt" style="color: var(--cyan);">0%</span></span>
+            </div>
         </div>
 
-        <div class="progress-container">
-            <div class="progress-grid" id="progress-grid">
-                </div>
-        </div>
-        <div style="text-align: right; font-size: 0.7em; margin-top: 10px; color: var(--dark-cyan);">DECRYPTING_AUDIO_SIGNAL...</div>
+        <div class="progress-grid" id="progress-grid">
+            </div>
+        <div class="decor-text">DECRYPTING_AUDIO_SIGNAL... [Friction_On] [Glitch_Sync_Active]</div>
     </div>
 </div>
 
-<audio id="audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"></audio>
+<audio id="audio" src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" preload="metadata"></audio>
 
 <script>
     const audio = document.getElementById('audio');
+    const player = document.getElementById('main-player');
     const playDial = document.getElementById('play-dial');
     const seekDial = document.getElementById('seek-dial');
-    const volUp = document.getElementById('vol-up');
-    const volDown = document.getElementById('vol-down');
     
     // 生成進度條格子
     const grid = document.getElementById('progress-grid');
@@ -203,11 +245,43 @@
     }
     const segments = document.querySelectorAll('.seg');
 
-    // 旋鈕邏輯
-    function setupDial(element, onRotate) {
+    // 1. 初始化 Web Audio API ( 用於生成故障音效 )
+    let audioCtx, glitchOsc, glitchGain;
+    function initGlitchSound() {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            glitchGain = audioCtx.createGain();
+            glitchGain.gain.setValueAtTime(0, audioCtx.currentTime); // 默認靜音
+            glitchGain.connect(audioCtx.destination);
+        }
+    }
+
+    function playGlitchPulse(freq = 400, type = 'square') {
+        initGlitchSound();
+        if (glitchOsc) glitchOsc.stop();
+        
+        glitchOsc = audioCtx.createOscillator();
+        glitchOsc.type = type;
+        glitchOsc.frequency.setValueAtTime(freq, audioCtx.currentTime); // 高頻雜音
+        glitchOsc.connect(glitchGain);
+        
+        glitchGain.gain.setValueAtTime(0.3, audioCtx.currentTime); // 瞬間變大聲
+        glitchGain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); // 瞬間消失
+
+        glitchOsc.start();
+        glitchOsc.stop(audioCtx.currentTime + 0.12);
+    }
+
+    // --- 通用旋鈕邏輯 (新增物理摩擦回饋) ---
+    function setupDial(element, wrapperId, onRotate, isJOG = false) {
         let isDragging = false;
         let lastAngle = 0;
         let totalRotation = 0;
+        const wrapper = document.getElementById(wrapperId);
+
+        // 用於計算 JOG 轉速
+        let lastMoveTime = 0;
+        let rotationSpeed = 0;
 
         const getAngle = (e) => {
             const rect = element.getBoundingClientRect();
@@ -218,7 +292,14 @@
             return Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI);
         };
 
-        const start = (e) => { isDragging = true; lastAngle = getAngle(e); e.preventDefault(); };
+        const start = (e) => { 
+            isDragging = true; 
+            lastAngle = getAngle(e); 
+            e.preventDefault(); 
+            wrapper.classList.add('friction-active'); // 啟動摩擦特效
+            initGlitchSound();
+        };
+
         const move = (e) => {
             if (!isDragging) return;
             const currentAngle = getAngle(e);
@@ -226,19 +307,42 @@
             if (delta > 180) delta -= 360;
             if (delta < -180) delta += 360;
             totalRotation += delta;
+            
             element.style.transform = `rotate(${totalRotation}deg)`;
-            onRotate(totalRotation, delta);
+            
+            // JOG 轉速計算邏輯
+            if (isJOG) {
+                const now = Date.now();
+                const timeDelta = now - lastMoveTime;
+                if (timeDelta > 0) {
+                    // 計算角度變化的絕對值與時間的比值
+                    rotationSpeed = (Math.abs(delta) / timeDelta) * 10; 
+                    onRotate(totalRotation, delta, rotationSpeed);
+                }
+                lastMoveTime = now;
+            } else {
+                onRotate(totalRotation, delta);
+            }
+            
             lastAngle = currentAngle;
         };
-        const end = () => isDragging = false;
+
+        const end = () => { 
+            isDragging = false; 
+            wrapper.classList.remove('friction-active'); // 停止摩擦特效
+            if(isJOG) {
+                document.getElementById('speed-txt').innerText = "0%";
+                document.getElementById('speed-txt').style.color = "var(--cyan)";
+            }
+        };
 
         element.addEventListener('mousedown', start);
         window.addEventListener('mousemove', move);
         window.addEventListener('mouseup', end);
     }
 
-    // 播放/暫停邏輯
-    setupDial(playDial, (total) => {
+    // --- 播放控制邏輯 ---
+    setupDial(playDial, 'play-wrapper', (total) => {
         const normalized = ((total % 360) + 360) % 360;
         if (normalized > 180 && audio.paused) {
             audio.play().catch(()=>{});
@@ -251,35 +355,82 @@
         }
     });
 
-    // 跳轉邏輯
+    // --- 快轉控制邏輯 (具速度限制與介面故障) ---
     let seekAcc = 0;
-    setupDial(seekDial, (total, delta) => {
+    let isGlitching = false;
+    setupDial(seekDial, 'seek-wrapper', (total, delta, speed) => {
+        const SPEED_LIMIT = 25; // 設定轉速極限 (數值越大越難觸發故障)
+        
+        // 更新轉速 UI
+        const speedPercent = Math.min(100, Math.round((speed / SPEED_LIMIT) * 100));
+        document.getElementById('speed-txt').innerText = speedPercent + "%";
+
+        // 檢查是否超速
+        if (speed > SPEED_LIMIT && !isGlitching) {
+            isGlitching = true;
+            document.getElementById('speed-txt').style.color = "var(--magenta)";
+            document.getElementById('status').innerText = "[SYS_ERR: DATA_OVERFLOW]";
+            player.classList.add('glitch-active'); // 整個介面閃爍
+            
+            // 聲音故障：Web Audio API 生成雜音 + 音樂顫音 (Stutter)
+            playGlitchPulse(800 + Math.random()*2000, 'sawtooth');
+            const originalVolume = audio.volume;
+            audio.volume = Math.random() < 0.5 ? 0.1 : 0.8; // 音量顫音
+
+            setTimeout(() => {
+                player.classList.remove('glitch-active');
+                audio.volume = originalVolume; // 恢復音量
+                document.getElementById('status').innerText = "[SYSTEM_RECOVERING]";
+                isGlitching = false;
+            }, 350); // 故障持續時間
+
+            seekAcc = 0; // 重置跳轉累積
+            return; // 故障時不執行時間跳轉
+        }
+
+        if (isGlitching) return; // 故障中不處理
+
         seekAcc += delta;
         if (Math.abs(seekAcc) >= 360) {
             audio.currentTime += (seekAcc > 0 ? 10 : -10);
             seekAcc = 0;
             document.getElementById('status').innerText = "[TIME_SHIFT_SYNC]";
         }
-    });
+    }, true); // 開啟 JOG 轉速偵測
 
-    // 音量注水邏輯
+    // --- 音量邏輯 (新增非線性慣性) ---
+    const volUp = document.getElementById('vol-up');
+    const volDown = document.getElementById('vol-down');
     let volInt = null;
+    let volHoldTime = 0; // 按住時間 (毫秒)
+
     const adjustVol = (d) => {
         if(volInt) return;
+        volHoldTime = 0;
+        
         volInt = setInterval(() => {
-            let v = Math.max(0, Math.min(1, audio.volume + (d * 0.01)));
+            volHoldTime += 30; // 累積按下時間
+            
+            // 計算慣性系數：按越久變化越快 (從 0.005 加速到 0.03)
+            const acceleration = Math.min(0.03, 0.005 + (volHoldTime / 3000) * 0.025);
+            
+            let v = Math.max(0, Math.min(1, audio.volume + (d * acceleration)));
             audio.volume = v;
-            document.getElementById('vol-txt').innerText = Math.round(v*100) + "%";
-            document.getElementById('vol-fill').style.width = (v*100) + "%";
-        }, 40);
+            
+            // 更新 UI
+            const percent = Math.round(v*100);
+            document.getElementById('vol-txt').innerText = percent + "%";
+            document.getElementById('vol-fill').style.width = percent + "%";
+        }, 30);
     };
+
     const stopVol = () => { clearInterval(volInt); volInt = null; };
 
     volUp.addEventListener('mousedown', () => adjustVol(1));
     volDown.addEventListener('mousedown', () => adjustVol(-1));
     window.addEventListener('mouseup', stopVol);
 
-    // 更新進度條
+    // --- 進度條監測 ---
     audio.addEventListener('timeupdate', () => {
         const idx = Math.floor((audio.currentTime / audio.duration) * 20);
         segments.forEach((s, i) => s.classList.toggle('active', i < idx));
